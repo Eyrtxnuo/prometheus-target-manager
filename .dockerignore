@@ -3,3 +3,7 @@ dist
 Dockerfile
 .dockerignore
 .git
+
+package.json
+package-lock.json
+node_modules/

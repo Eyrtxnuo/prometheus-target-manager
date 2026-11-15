@@ -11,7 +11,6 @@ services:
     depends_on:
       - prometheus
     volumes:
-      - ${TARGETS_PATH:-/etc/prometheus/targets}:/etc/prometheus/targets
         #cartella target condivisa
       - sd_targets:/etc/prometheus/targets
     # Variabili d'ambiente passate al container

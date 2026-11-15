@@ -1,7 +1,7 @@
-import express, { type Request, type Response, type NextFunction } from 'express';
-import settings from './settings.js'
-import { DELETE_SAFE_WORD, ParseError, type DeleteFormat, type EntryFormat, type TargetFormat } from './types.js';
-import { createPrometheusTargets, createSingleTarget, deleteTargetById, readTargetById } from './target-manager.js';
+import express, { type Request, type Response, type NextFunction } from 'npm:express';
+import settings from './settings.ts'
+import { DELETE_SAFE_WORD, ParseError, type DeleteFormat, type EntryFormat, type TargetFormat } from './types.ts';
+import { createPrometheusTargets, createSingleTarget, deleteTargetById, readTargetById } from './target-manager.ts';
 
 const app = express();
 const PORT = settings.PORT;
@@ -109,7 +109,7 @@ app.use((req, res) => {
   });
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, "0.0.0.0", () => {
   console.log(`[server]: Server in esecuzione su http://localhost:${PORT}`);
 });
 

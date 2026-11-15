@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'node:path';
-import settings from './settings.js'
-import { DELETE_SAFE_WORD, ParseError, RequestToPrTarget, ServerError, type DeleteFormat, type EntryFormat, type FileEntry, type Id, type PrTarget, type TargetFormat } from './types.js';
+import settings from './settings.ts'
+import { DELETE_SAFE_WORD, ParseError, RequestToPrTarget, ServerError, type DeleteFormat, type EntryFormat, type FileEntry, type Id, type PrTarget, type TargetFormat } from './types.ts';
 
 /** Funzione che esegue l'elenco di richieste di aggiunta/modifica o cancellazione di target.
  * 
