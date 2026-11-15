@@ -10,7 +10,7 @@ services:
       - "${PORT:-9089}:${PORT:-9089}"
     depends_on:
       - prometheus
-    volumes:
+    volumes: 
         #cartella target condivisa
       - sd_targets:/etc/prometheus/targets
     # Variabili d'ambiente passate al container

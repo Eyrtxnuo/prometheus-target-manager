@@ -1,4 +1,5 @@
-import express, { type Request, type Response, type NextFunction } from 'npm:express';
+// @deno-types="npm:@types/express"
+import express, { type Request, type Response, type NextFunction } from 'express';
 import settings from './settings.ts'
 import { DELETE_SAFE_WORD, ParseError, type DeleteFormat, type EntryFormat, type TargetFormat } from './types.ts';
 import { createPrometheusTargets, createSingleTarget, deleteTargetById, readTargetById } from './target-manager.ts';
@@ -7,7 +8,7 @@ const app = express();
 const PORT = settings.PORT;
 
 // Middleware che forza gli header per rispondere in JSON
-app.use((req: Request, res: Response, next: NextFunction) => {
+app.use((_req: Request, res: Response, next: NextFunction) => {
   res.type('json');
   next();
 })
@@ -15,7 +16,7 @@ app.use(express.json()); // Middleware Parser JSON
 app.use(express.urlencoded()); // Middleware Parser url, per /target/:id
 
 // Route radice, risponde un messaggio fisso per dimostrare che è funzionante
-app.get('/', (req: Request, res: Response) => {
+app.get('/', (_req: Request, res: Response) => {
   res.json({ message: 'Hi' });
 });
 
@@ -24,7 +25,7 @@ app.get('/', (req: Request, res: Response) => {
  * (il file json è un array di oggetti, e avrà sempre un solo elemento)
  */
 app.get('/target/:id', async (req: Request, res: Response) => {
-  var id = req.params.id;
+  const id = req.params.id;
   if (typeof id !== "string") throw new ParseError("Id needs to be a string");
   res.send(await readTargetById(id));
 });
@@ -50,11 +51,11 @@ app.get('/target/:id', async (req: Request, res: Response) => {
  * inviare un id già usato comporterà la sovrascrittura del target vecchio.
  */
 app.post('/target/', async (req: Request, res: Response) => {
-  var entry = parseTargetEntry(req.body);
+  const entry = parseTargetEntry(req.body);
   if(entry.type == "Delete" || entry.type !== "Target"){
     throw new ParseError("Parse exception");
   }
-  createSingleTarget(entry as TargetFormat);
+  await createSingleTarget(entry as TargetFormat);
   res.send('{"status": "Ok", "message":"Target created succesfully"}');
 });
 
@@ -62,9 +63,9 @@ app.post('/target/', async (req: Request, res: Response) => {
  * usa il segmento :id come identificativo alfanumerico per cancellare il target.
  */
 app.delete('/target/:id', async (req: Request, res: Response) => {
-  var id = req.params.id;
+  const id = req.params.id;
   if (typeof id !== "string") throw new ParseError("Id needs to be a string");
-  deleteTargetById(id);
+  await deleteTargetById(id);
   res.send('{"status": "Ok", "message":"Target deleted succesfully"}');
 });
 
@@ -80,15 +81,14 @@ app.delete('/target/:id', async (req: Request, res: Response) => {
  */
 app.post('/targets/multi', async (req: Request, res: Response) => {
 
-  let targets = parseCreationRequest(req.body);
+  const targets = parseCreationRequest(req.body);
 
-  // TODO: manda target parsati alla funzione di creazione target.
-  var msg = await createPrometheusTargets(targets);
+  const msg = await createPrometheusTargets(targets);
 
   res.status(201).json(msg);
 });
 
-app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
+app.use((err: Error, _req: Request, res: Response) => {
   if (err instanceof ParseError) {
     res.status(400).send({ "status": "ERR", "error": `[${err.name}] ${err.message}` });
     return;
@@ -102,7 +102,7 @@ app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
 });
 
 // Override dell'errore 404 in HTML di default
-app.use((req, res) => {
+app.use((req:Request, res:Response) => {
   res.status(404).json({
     "status": "ERR",
     "error": `Cannot ${req.method} ${req.originalUrl}`,
@@ -120,10 +120,10 @@ function parseCreationRequest(body: unknown): Array<EntryFormat> {
     throw new ParseError("The body is not a valid JSON array")
   }
 
-  let parsedTargets = body.map((element, index) => {
+  const parsedTargets = body.map((element, index) => {
     try {
       return parseTargetEntry(element);
-    } catch (error: any) {
+    } catch (error: unknown) {
       if (error instanceof ParseError) {
         error.message = `Target[${index}] ` + error.message;
       }
@@ -162,7 +162,7 @@ function isRecordAllStrings(value: unknown): value is Record<string, string> {
 
 // Funzione  che fa il parsing della singola entry dell'array di /targets/multi, oppure del body di POST /target, ne verifica la validità, e genera un oggetto TargetFormat o DeleteFormat in base al tipo di body.
 // Attenzione, mandare DeleteFormat a POST /target non è valido e viene considerato sintassi errata.
-function parseTargetEntry(element: Object): EntryFormat {
+function parseTargetEntry(element: object): EntryFormat {
   if (!isRecord(element)) {
     throw new ParseError(`Is not an object`)
   }

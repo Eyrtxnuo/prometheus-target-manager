@@ -1,24 +1,24 @@
-import * as fs from 'fs';
+import * as fs from "node:fs";
 import * as path from 'node:path';
 import settings from './settings.ts'
-import { DELETE_SAFE_WORD, ParseError, RequestToPrTarget, ServerError, type DeleteFormat, type EntryFormat, type FileEntry, type Id, type PrTarget, type TargetFormat } from './types.ts';
+import { DELETE_SAFE_WORD, ParseError, RequestToPrTarget, ServerError, type DeleteFormat, type EntryFormat, type FileEntry, type Id, type TargetFormat } from './types.ts';
 
 /** Funzione che esegue l'elenco di richieste di aggiunta/modifica o cancellazione di target.
  * 
  * @param entryList elenco di azioni parsate in formato EntryFormat.
  * @returns l'oggetto da mandare come risposta alla richiesta web, da passare a JSON.stringify o a res.json();
  */
-export async function createPrometheusTargets(entryList: Array<EntryFormat>): Promise<Object> {
+export async function createPrometheusTargets(entryList: Array<EntryFormat>): Promise<object> {
 
-    var targetList = entryList.filter((e) => e.type == "Target") as TargetFormat[];
-    var deleteList = entryList.filter((e) => e.type == "Delete") as DeleteFormat[];
+    const targetList = entryList.filter((e) => e.type == "Target") as TargetFormat[];
+    const deleteList = entryList.filter((e) => e.type == "Delete") as DeleteFormat[];
 
-    var nuovi: number = 0;
-    var sovrascritti: number = 0;
-    var cancellati: number = 0;
+    let  nuovi: number = 0;
+    let  sovrascritti: number = 0;
+    let  cancellati: number = 0;
 
-    var newtargets = generateJsonFromTargetList(targetList);
-    var existTargets = readTargetDirectory().map((f) => {
+    const newtargets = generateJsonFromTargetList(targetList);
+    const existTargets = readTargetDirectory().map((f) => {
         return f.name.split(".json")[0]!;
     });
 
@@ -35,34 +35,34 @@ export async function createPrometheusTargets(entryList: Array<EntryFormat>): Pr
         }
     })
 
-    var delPromises = deleteList.map(dr => {
+    const delPromises = deleteList.map(dr => {
         return {
             id: dr.id,
             promise: deleteTarget(dr),
         }
     })
-    var addPromises = newtargets.map((fe) => {
+    const addPromises = newtargets.map((fe) => {
         return {
             id: fe.id,
             promise: writeTargetToDirectory(fe),
         }
     })
-    var resultsDelPromises = Promise.allSettled(delPromises.map(p => p.promise));
-    var resultsAddPromises = Promise.allSettled(addPromises.map(p => p.promise));
-    var resultsDel = await resultsDelPromises;
-    var resultsAdd = await resultsAddPromises;
+    const resultsDelPromises = Promise.allSettled(delPromises.map(p => p.promise));
+    const resultsAddPromises = Promise.allSettled(addPromises.map(p => p.promise));
+    const resultsDel = await resultsDelPromises;
+    const resultsAdd = await resultsAddPromises;
 
-    var fails: Array<string> = [];
+    const fails: Array<string> = [];
 
     resultsDel.forEach((res, index) => {
         if (res.status === "rejected") {
-            var id = delPromises.at(index)?.id;
+            const id = delPromises.at(index)?.id;
             fails.push(`Failed to remove the [id:${id}] target: ${res.reason}`)
         }
     })
     resultsAdd.forEach((res, index) => {
         if (res.status === "rejected") {
-            var id = addPromises.at(index)?.id;
+            const id = addPromises.at(index)?.id;
             fails.push(`Failed to add the [id:${id}] target: ${res.reason}`)
         }
     })
@@ -87,7 +87,7 @@ export async function createPrometheusTargets(entryList: Array<EntryFormat>): Pr
  * @param target Oggetto contenente le informazioni del target
  */
 export function createSingleTarget(target: TargetFormat) {
-    var fe = generateJsonFromTargetList([target]);
+    const fe = generateJsonFromTargetList([target]);
     if (fe == undefined || fe.length != 1 || fe[0] == undefined) throw new ParseError("Failed to generate JSON for target")
     writeTargetToDirectory(fe[0]);
 }
@@ -112,13 +112,15 @@ function generateJsonFromTargetList(targets: Array<TargetFormat>): Array<FileEnt
  */
 function readTargetDirectory(): fs.Dirent<string>[] {
     try {
-        var files = fs.readdirSync(settings.TARGETS_DIR, { withFileTypes: true, recursive: false });
+        let  files = fs.readdirSync(settings.TARGETS_DIR, { withFileTypes: true, recursive: false });
         files = files.filter((f) => {
             return f.isFile() && f.name.endsWith(".json"); // filtra solo file .json
         })
         return files;
-    } catch (err: any) {
-        throw new ServerError(err?.message);// rilancio dell'errore con classe custom
+    } catch (err: unknown) {
+        if(err instanceof Error)
+            throw new ServerError(err?.message);// rilancio dell'errore con classe custom
+        throw err;
     }
 }
 
@@ -127,9 +129,9 @@ function readTargetDirectory(): fs.Dirent<string>[] {
  * @param fileEntry entry del file, contiene id (usato per generare il nome del file) e JSON pregenerato.
  * @returns l'id del file, se la scrittura e rename sono andate senza problemi, altrimenti lancia l'eccezione
  */
-async function writeTargetToDirectory(fileEntry: FileEntry): Promise<Id> {
-    var path = getAbsolutePathById(fileEntry.id);
-    var tempPath = path + ".tmp";
+function writeTargetToDirectory(fileEntry: FileEntry): Id {
+    const path = getAbsolutePathById(fileEntry.id);
+    const tempPath = path + ".tmp";
     fs.writeFileSync(tempPath, fileEntry.content, { flag: "w+" })//w+ sovrascrive file già presenti.
     fs.renameSync(tempPath, path);
     return fileEntry.id;
@@ -140,8 +142,8 @@ async function writeTargetToDirectory(fileEntry: FileEntry): Promise<Id> {
  * @param id id del target da leggere
  * @returns contenuto del file o json di errore se il file non esiste.
  */
-export async function readTargetById(id: Id): Promise<string> {
-    var path = getAbsolutePathById(id);
+export  function readTargetById(id: Id): string {
+    const path = getAbsolutePathById(id);
     if (!fs.existsSync(path)) {
         return JSON.stringify(
             {
@@ -149,7 +151,7 @@ export async function readTargetById(id: Id): Promise<string> {
                 "error": "Target not found",
             });
     }
-    var buffer = fs.readFileSync(path);
+    const buffer = fs.readFileSync(path);
     return (new String(buffer)).toString();
 }
 
@@ -162,7 +164,7 @@ function getAbsolutePathById(id: Id): string {
     if (!/^[a-zA-Z0-9]+$/.test(id)) {// id deve essere solo alfanumerico, altrimenti blocco con un throw per evitare giochetti con il path
         throw new ParseError(`Invalid ID: ${id}`);
     }
-    var absPath = path.resolve(settings.TARGETS_DIR, id + ".json");
+    const absPath = path.resolve(settings.TARGETS_DIR, id + ".json");
     return absPath;
 }
 
@@ -171,7 +173,7 @@ function getAbsolutePathById(id: Id): string {
  * @param delReq richiesta (DeleteFormat) di cancellazione
  * @returns Id se tutto è andato liscio, altrimenti throw
  */
-async function deleteTarget(delReq: DeleteFormat): Promise<Id> {
+function deleteTarget(delReq: DeleteFormat): Id {
     if (!DELETE_SAFE_WORD.match(delReq.delete)) //secondo controllo della safeword.
         throw new ParseError(`Target id: ${delReq.id}  delete request is malformed, delete field should be '${DELETE_SAFE_WORD}`)
     return deleteTargetById(delReq.id);
@@ -182,8 +184,8 @@ async function deleteTarget(delReq: DeleteFormat): Promise<Id> {
  * @param id id del target da eliminare
  * @returns Id se tutto è andato liscio, altrimenti throw
  */
-export async function deleteTargetById(id: Id): Promise<Id> {
-    var path = getAbsolutePathById(id);
+export  function deleteTargetById(id: Id): Id {
+    const path = getAbsolutePathById(id);
     fs.unlinkSync(path)//unlink è cancella
     return id;
 }
