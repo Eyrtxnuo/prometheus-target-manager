@@ -3,10 +3,15 @@ import express, { type Request, type Response, type NextFunction } from 'express
 import settings from './settings.ts'
 import { DELETE_SAFE_WORD, ParseError, type DeleteFormat, type EntryFormat, type TargetFormat } from './types.ts';
 import { createPrometheusTargets, createSingleTarget, deleteTargetById, readTargetById } from './target-manager.ts';
+import swaggerUi from "swagger-ui-express";
+import { swaggerSpec } from "./swagger.ts";
 
 const app = express();
 const PORT = settings.PORT;
 
+//Swagger
+console.log(JSON.stringify(swaggerSpec, null, 2));
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 // Middleware che forza gli header per rispondere in JSON
 app.use((_req: Request, res: Response, next: NextFunction) => {
   res.type('json');
@@ -23,6 +28,33 @@ app.get('/', (_req: Request, res: Response) => {
 /** Route getter dei target
  * usa il segmento :id come identificativo alfanumerico per leggere il target, ritorna il contenuto puro del file json.
  * (il file json è un array di oggetti, e avrà sempre un solo elemento)
+ *
+ * @openapi
+ * /target/{id}:
+ *   get:
+ *     summary: Recupera un target tramite ID
+ *     description: Usa il segmento `id` come identificativo alfanumerico per leggere e restituire il contenuto puro del file JSON del target.
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: Identificativo alfanumerico del target
+ *         schema:
+ *           type: string
+ *           pattern: '^[a-zA-Z0-9]+$'
+ *     responses:
+ *       200:
+ *         description: Contenuto puro del file JSON (array contenente sempre un solo oggetto)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               minItems: 1
+ *               maxItems: 1
+ *               items:
+ *                 type: object
+ *       400:
+ *         description: Errore di parsing oppure Target non trovato
  */
 app.get('/target/:id', async (req: Request, res: Response) => {
   const id = req.params.id;
@@ -30,7 +62,8 @@ app.get('/target/:id', async (req: Request, res: Response) => {
   res.send(await readTargetById(id));
 });
 
-/** Route per aggiungere un target
+/** 
+ * Route per aggiungere un target
  * Il body della richiesta deve essere un target di prometheus (formato json dei file_sd_config) singolo.
  * NON deve essere in un array. L'oggetto della richiesta deve avere:
  * {
@@ -49,6 +82,54 @@ app.get('/target/:id', async (req: Request, res: Response) => {
  *    "qualunque altro campo":"verrà ignorato e non aggiunto al file JSON"
  * }
  * inviare un id già usato comporterà la sovrascrittura del target vecchio.
+ * 
+ * @openapi
+ * /target/:
+ *   post:
+ *     summary: Aggiunge o sovrascrive un target Prometheus
+ *     description: >
+ *       Crea un singolo target in formato `file_sd_config` (non racchiuso in un array).
+ *       Inviare un `id` già esistente sovrascrive il target precedente.
+ *       Qualunque campo aggiuntivo non previsto viene ignorato e non salvato nel file JSON.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - id
+ *               - targets
+ *               - labels
+ *             properties:
+ *               id:
+ *                 type: string
+ *                 pattern: '^[a-zA-Z0-9]+$'
+ *                 description: Identificativo alfanumerico del target
+ *                 example: node01
+ *               targets:
+ *                 type: array
+ *                 minItems: 1
+ *                 description: Array di endpoint (almeno uno obbligatorio)
+ *                 items:
+ *                   type: string
+ *                 example:
+ *                   - "192.168.1.10:9100"
+ *               labels:
+ *                 type: object
+ *                 description: Oggetto di label chiave-valore (solo stringhe, può essere vuoto `{}`). Supporta le meta-label.
+ *                 additionalProperties:
+ *                   type: string
+ *                 example:
+ *                   env: production
+ *                   __metrics_path__: /esempio/per/cambiare/path
+ *     responses:
+ *       200:
+ *         description: Target creato o sovrascritto con successo
+ *       400:
+ *         description: Payload non valido
+ *       500:
+ *         description: Errore del server 
  */
 app.post('/target/', async (req: Request, res: Response) => {
   const entry = parseTargetEntry(req.body);
@@ -61,6 +142,27 @@ app.post('/target/', async (req: Request, res: Response) => {
 
 /** Route delete dei target
  * usa il segmento :id come identificativo alfanumerico per cancellare il target.
+ * 
+ * @openapi
+ * /target/{id}:
+ *   delete:
+ *     summary: Cancella un target tramite ID
+ *     description: Usa il segmento `id` come identificativo alfanumerico per eliminare il target corrispondente.
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: Identificativo alfanumerico del target da eliminare
+ *         schema:
+ *           type: string
+ *           pattern: '^[a-zA-Z0-9]+$'
+ *     responses:
+ *       200:
+ *         description: Target eliminato con successo
+ *       404:
+ *         description: Payload non valido
+ *       500:
+ *         description: Errore del server 
  */
 app.delete('/target/:id', async (req: Request, res: Response) => {
   const id = req.params.id;
@@ -78,6 +180,74 @@ app.delete('/target/:id', async (req: Request, res: Response) => {
  *    "delete":"ConfirmDeletion"
  * }
  * "delete" deve contenere quella esatta stringa, altrimenti viene ignorata la richiesta.
+ * 
+ * @openapi
+ * /targets/multi:
+ *   post:
+ *     summary: Gestisce più target in una sola richiesta (batch)
+ *     description: >
+ *       Accetta un array JSON contenente operazioni miste di aggiunta/sovrascrittura
+ *       (stesso formato di `POST /target/`) ed eliminazione.
+ *       Per l'eliminazione, il campo `delete` deve contenere esattamente `"ConfirmDeletion"`,
+ *       altrimenti l'elemento viene ignorato.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: array
+ *             minItems: 1
+ *             items:
+ *               oneOf:
+ *                 - type: object
+ *                   title: Aggiungi o sovrascrivi target
+ *                   required:
+ *                     - id
+ *                     - targets
+ *                     - labels
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                       pattern: '^[a-zA-Z0-9]+$'
+ *                       description: Identificativo alfanumerico del target
+ *                       example: node01
+ *                     targets:
+ *                       type: array
+ *                       minItems: 1
+ *                       items:
+ *                         type: string
+ *                       example:
+ *                         - "192.168.1.10:9100"
+ *                     labels:
+ *                       type: object
+ *                       additionalProperties:
+ *                         type: string
+ *                       example:
+ *                         env: production
+ *                 - type: object
+ *                   title: Elimina target
+ *                   required:
+ *                     - id
+ *                     - delete
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                       pattern: '^[a-zA-Z0-9]+$'
+ *                       description: Identificativo alfanumerico del target da eliminare
+ *                       example: node02
+ *                     delete:
+ *                       type: string
+ *                       enum:
+ *                         - ConfirmDeletion
+ *                       description: Deve contenere esattamente "ConfirmDeletion", altrimenti l'operazione viene ignorata
+ *                       example: ConfirmDeletion
+ *     responses:
+ *       200:
+ *         description: Operazioni batch elaborate
+ *       400:
+ *         description: Payload non valido (non è un array JSON)+
+ *       500:
+ *         description: Errore del server 
  */
 app.post('/targets/multi', async (req: Request, res: Response) => {
 
@@ -88,7 +258,7 @@ app.post('/targets/multi', async (req: Request, res: Response) => {
   res.status(201).json(msg);
 });
 
-app.use((err: Error, _req: Request, res: Response) => {
+app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof ParseError) {
     res.status(400).send({ "status": "ERR", "error": `[${err.name}] ${err.message}` });
     return;

@@ -34,4 +34,4 @@ EXPOSE $PORT/tcp
 # Start 
 ENTRYPOINT []
 # Permette solo bind alla $PORT (non permette accesso a internet) e Read + Write solo per $TARGETS_PATH (least privilege)
-CMD sh -c "deno run --allow-net=:${PORT} --allow-env --allow-read=${TARGETS_PATH} --allow-write=${TARGETS_PATH} src/index.ts"
+CMD sh -c "deno run --allow-net=:${PORT} --allow-env --allow-read=/deno-dir,/app,${TARGETS_PATH} --allow-write=${TARGETS_PATH} src/index.ts"

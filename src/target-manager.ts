@@ -145,11 +145,14 @@ function writeTargetToDirectory(fileEntry: FileEntry): Id {
 export  function readTargetById(id: Id): string {
     const path = getAbsolutePathById(id);
     if (!fs.existsSync(path)) {
-        return JSON.stringify(
-            {
-                "status": "ERR",
-                "error": "Target not found",
-            });
+        throw new ParseError("Target not found");
+
+        // return JSON.stringify(
+        //     {
+                
+        //         "status": "ERR",
+        //         "error": "Target not found",
+        //     });
     }
     const buffer = fs.readFileSync(path);
     return (new String(buffer)).toString();
