@@ -16,6 +16,8 @@ services:
     # Variabili d'ambiente passate al container
     environment:
       - PORT=${PORT:-9089}
+      - TARGETS_PATH=${TARGETS_PATH:-/etc/prometheus/targets}
+      - API_KEY=${API_KEY}
   
   prometheus:
     image: prom/prometheus:latest
