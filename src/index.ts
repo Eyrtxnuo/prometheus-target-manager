@@ -55,6 +55,8 @@ app.get('/', (_req: Request, res: Response) => {
  *               type: array
  *               items:
  *                 type: string
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
  *       500:
  *         description: Errore del server, qualcosa è andato storto, probabilmente la configurazione dei permessi di lettura.
  */
@@ -93,6 +95,8 @@ app.get('/list', (_: Request, res: Response) => {
  *                 type: object
  *       400:
  *         description: Errore di parsing oppure Target non trovato
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
  */
 app.get('/target/:id', async (req: Request, res: Response) => {
   const id = req.params.id;
@@ -166,6 +170,8 @@ app.get('/target/:id', async (req: Request, res: Response) => {
  *         description: Target creato o sovrascritto con successo
  *       400:
  *         description: Payload non valido
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
  *       500:
  *         description: Errore del server 
  */
@@ -197,6 +203,8 @@ app.post('/target/', async (req: Request, res: Response) => {
  *     responses:
  *       200:
  *         description: Target eliminato con successo
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
  *       404:
  *         description: Payload non valido
  *       500:
@@ -284,6 +292,8 @@ app.delete('/target/:id', async (req: Request, res: Response) => {
  *         description: Operazioni batch elaborate
  *       400:
  *         description: Payload non valido (non è un array JSON)+
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
  *       500:
  *         description: Errore del server 
  */

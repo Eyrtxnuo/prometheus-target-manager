@@ -16,6 +16,34 @@ const options: swaggerJSDoc.Options = {
       version: "0.0.0",
       description: "Descrizione dell'API",
     },
+    components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: "http",
+          scheme: "bearer"
+        }
+      },
+      responses: {
+        UnauthorizedError: {
+          description: "Bearer richiesto, autenticazione fallita",
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  message: { type: "string", example: "Unauthorized" },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    security: [
+      {
+        bearerAuth: [],
+      },
+    ],
   },
   apis: [apiPath],
 };
