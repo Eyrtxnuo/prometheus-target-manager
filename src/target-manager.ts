@@ -18,9 +18,7 @@ export async function createPrometheusTargets(entryList: Array<EntryFormat>): Pr
     let  cancellati: number = 0;
 
     const newtargets = generateJsonFromTargetList(targetList);
-    const existTargets = readTargetDirectory().map((f) => {
-        return f.name.split(".json")[0]!;
-    });
+    const existTargets = getExistingTargets();
 
     newtargets.forEach(tar => {
         if (existTargets.includes(tar.id)) {
@@ -107,7 +105,7 @@ function generateJsonFromTargetList(targets: Array<TargetFormat>): Array<FileEnt
 }
 
 /** Funzione per leggere l'elenco dei target presenti.
- * Legge la cartella e ritorna tutti gli id(nome senza estensione) dei file json contenuti.
+ * Legge la cartella e ritorna i Directory Entry per i file *.json contenuti.
  * @returns array di "directory entry"
  */
 function readTargetDirectory(): fs.Dirent<string>[] {
@@ -122,6 +120,16 @@ function readTargetDirectory(): fs.Dirent<string>[] {
             throw new ServerError(err?.message);// rilancio dell'errore con classe custom
         throw err;
     }
+}
+
+/** Funzione che ritorna l'elenco di id usati (cioè target attivi).
+ * Dalla entry della cartella ritorna tutti gli id(nome senza estensione) dei file json contenuti.
+ * @returns array di stringhe rappresentati gli id utilizzati
+ */
+export function getExistingTargets(){
+    return readTargetDirectory().map((f) => {
+        return f.name.split(".json")[0]!;
+    });
 }
 
 /** Funzione che si occupa di scrivere il target json nella cartella di destinazione.
@@ -142,7 +150,7 @@ function writeTargetToDirectory(fileEntry: FileEntry): Id {
  * @param id id del target da leggere
  * @returns contenuto del file o json di errore se il file non esiste.
  */
-export  function readTargetById(id: Id): string {
+export function readTargetById(id: Id): string {
     const path = getAbsolutePathById(id);
     if (!fs.existsSync(path)) {
         throw new ParseError("Target not found");

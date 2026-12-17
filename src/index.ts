@@ -2,7 +2,7 @@
 import express, { type Request, type Response, type NextFunction } from 'express';
 import settings from './settings.ts'
 import { DELETE_SAFE_WORD, ParseError, type DeleteFormat, type EntryFormat, type TargetFormat } from './types.ts';
-import { createPrometheusTargets, createSingleTarget, deleteTargetById, readTargetById } from './target-manager.ts';
+import { createPrometheusTargets, createSingleTarget, deleteTargetById, getExistingTargets, readTargetById } from './target-manager.ts';
 import swaggerUi from "swagger-ui-express";
 import { swaggerSpec } from "./swagger.ts";
 
@@ -24,6 +24,31 @@ app.use(express.urlencoded()); // Middleware Parser url, per /target/:id
 app.get('/', (_req: Request, res: Response) => {
   res.json({ message: 'Hi' });
 });
+
+/** Route per ottenere l'elenco dei target attivi, viene ritornato l'elenco di id.
+ *
+ * @openapi
+ * /list:
+ *   get:
+ *     summary: Risponde con l'elenco di tutti i target attivi
+ *     description: Ritorna un array di id, che identificano i target attivi. i dettagli dei target si possono ottenere facendo una ulteriore richiesta a /target/:id. 
+
+ *     responses:
+ *       200:
+ *         description: Array degli id target
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: string
+ *       500:
+ *         description: Errore del server, qualcosa è andato storto, probabilmente la configurazione dei permessi di lettura.
+ */
+app.get('/list', (_: Request, res: Response) => {
+  res.send(getExistingTargets());
+});
+
 
 /** Route getter dei target
  * usa il segmento :id come identificativo alfanumerico per leggere il target, ritorna il contenuto puro del file json.
