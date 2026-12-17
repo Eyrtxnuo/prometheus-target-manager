@@ -12,6 +12,19 @@ const PORT = settings.PORT;
 //Swagger
 console.log(JSON.stringify(swaggerSpec, null, 2));
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
+// MIDDLEWARE AUTH, se apikey non è impostata, verifica Authorization bearer, se diversa blocca l'accesso a tutto. Swagger rimane accessibile.
+app.use((req: Request, res: Response, next: NextFunction) => {
+  if(settings.API_KEY===null)return next();
+
+  const auth = req.headers.authorization
+  if (!auth || !auth.startsWith('Bearer ')) return res.status(401).json({ message: 'Unauthorized' });
+  const token = auth.slice(7).trim(); // remove "Bearer " prefix
+
+  if(token === settings.API_KEY)return next();
+  return res.status(401).json({ message: 'Unauthorized' });
+})
+
 // Middleware che forza gli header per rispondere in JSON
 app.use((_req: Request, res: Response, next: NextFunction) => {
   res.type('json');
