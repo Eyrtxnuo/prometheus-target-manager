@@ -55,6 +55,19 @@ const options: swaggerJSDoc.Options = {
             },
           },
         },
+        UnauthorizedError: {
+          description: "Bearer richiesto, autenticazione fallita",
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  message: { type: "string", example: "Unauthorized" },
+                },
+              },
+            },
+          },
+        },
       },
     },
     security: [
