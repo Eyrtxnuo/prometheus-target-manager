@@ -20,19 +20,37 @@ const options: swaggerJSDoc.Options = {
       securitySchemes: {
         bearerAuth: {
           type: "http",
-          scheme: "bearer"
-        }
+          scheme: "bearer",
+        },
+      },
+      schemas: {
+        TargetGroup: {
+          type: "object",
+          required: ["targets", "labels"],
+          properties: {
+            targets: {
+              type: "array",
+              items: { type: "string", example: "10.66.66.2:9100" },
+            },
+            labels: {
+              type: "object",
+              additionalProperties: { type: "string" },
+              example: {
+                __name__: "target_name",
+                __metrics_path__: "http/request/path",
+              },
+            },
+          },
+        },
       },
       responses: {
-        UnauthorizedError: {
-          description: "Bearer richiesto, autenticazione fallita",
+        TargetsResponse: {
+          description: "Lista di gruppi di target Prometheus",
           content: {
             "application/json": {
               schema: {
-                type: "object",
-                properties: {
-                  message: { type: "string", example: "Unauthorized" },
-                },
+                type: "array",
+                items: { $ref: "#/components/schemas/TargetGroup" },
               },
             },
           },

@@ -88,11 +88,7 @@ app.get('/list', (_: Request, res: Response) => {
  *         content:
  *           application/json:
  *             schema:
- *               type: array
- *               minItems: 1
- *               maxItems: 1
- *               items:
- *                 type: object
+ *               $ref: '#/components/schemas/TargetGroup'
  *       400:
  *         description: Errore di parsing oppure Target non trovato
  *       401:
