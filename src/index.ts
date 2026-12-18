@@ -13,7 +13,7 @@ const PORT = settings.PORT;
 console.log(JSON.stringify(swaggerSpec, null, 2));
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
-// MIDDLEWARE AUTH, se apikey non è impostata, verifica Authorization bearer, se diversa blocca l'accesso a tutto. Swagger rimane accessibile.
+// MIDDLEWARE AUTH, se apikey è impostata, verifica Authorization bearer, se diversa blocca l'accesso a tutto. Swagger rimane accessibile.
 app.use((req: Request, res: Response, next: NextFunction) => {
   if(settings.API_KEY===null)return next();
 

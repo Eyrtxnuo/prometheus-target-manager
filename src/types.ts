@@ -61,7 +61,11 @@ export type FileEntry = {
 }
 
 
-
+/**
+ * Funzione che trasforma nel formato da salvare sul file JSON il TargetFormat.
+ * @param RequestFormat il target in formato ricevuto (contiene id/tipo in più)
+ * @returns Oggetto compatibile con JSON richiesto da prometheus
+ */
 export function RequestToPrTarget(RequestFormat: TargetFormat): PrTarget{
      return {
       targets: RequestFormat.targets,
@@ -69,5 +73,7 @@ export function RequestToPrTarget(RequestFormat: TargetFormat): PrTarget{
     };
 }
 
-
+/**
+ * Frase usata come "sicurezza" per evitare chiamate per errore
+ */
 export const DELETE_SAFE_WORD = "ConfirmDeletion";
